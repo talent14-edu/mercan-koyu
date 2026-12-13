@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oyun Atölyesi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191436;color:#fef9ec;font:16px/1.5 system-ui,sans-serif}
+main{width:min(94%,560px);margin:0 auto;padding:6vh 12px 28px}
+h1{letter-spacing:-1.8px;font-size:clamp(34px,7vw,48px);line-height:1.06;margin:16px 0}
+strong{font-size:12px;letter-spacing:2px;color:#ffcc72}p{color:#dad6ff}textarea{display:block;width:100%;padding:18px;border-radius:20px;background:#fffaef;color:#281753;font:600 19px/1.45 system-ui;resize:vertical;border:none;margin:20px 0 12px}
+button{font:600 15px system-ui;cursor:pointer;border:0;border-radius:24px;padding:12px 18px;background:#423274;color:white}button:hover{filter:brightness(1.16)}
+form button{width:100%;background:#ffcc67;color:#291443;font-size:18px;padding:15px}aside{display:grid;gap:9px}aside button{text-align:left;border-radius:14px}
+#err{color:#ffbc92}nav{display:flex;justify-content:center;gap:8px;padding:10px;background:#191436}nav button{font-size:14px}
+summary{cursor:pointer;margin:18px 0}small{color:#c2badf}
+[hidden]{display:none!important}
+</style></head><body>
+<main>
+<strong>✦ &nbsp; OYUN ATÖLYESİ</strong>
+<h1>Nasıl bir oyun<br>oynamak istersin?</h1>
+<p>Konunu, oyun türünü ve sevdiğin renkleri yaz.</p>
+<form>
+<textarea aria-label="Oyun isteğin" rows="3" maxlength="300" required>Uzayda mor bir çarpım tablosu yarışı yap.</textarea>
+<button>Oyunumu hazırla →</button>
+</form>
+<div role="alert" id="err"></div>
+<p>Bir örnek seç, istediğin gibi değiştir.</p>
+<aside>
+<button>Denizde İngilizce hayvanları eşleştireyim.</button>
+<button>Uzayda pembe bir toplama testi istiyorum.</button>
+<button>Turuncu bir denizaltı yarışı olsun. Zıt anlamlı kelimeler sor.</button>
+<button>Uzayda mor bir çarpım tablosu yarışı yap.</button>
+<button>Uzayda pembe bir İngilizce meyve testi istiyorum.</button>
+</aside>
+<details><summary>Hangi istekleri anlayabiliyor?</summary>
+<p>Çarpma, toplama, çıkarma, İngilizce hayvanlar, İngilizce meyveler ve zıt anlamlı kelimeler. Eşleştirme, test ya da yarış seçebilirsin. Uzay ve deniz temalarıyla mor, mavi, pembe, yeşil ve turuncu arasından seçim yap.</p>
+<p>Kendi sorularını da ekleyebilirsin. Her satıra bir çift yaz. 3 ile 6 çift arasında olsun.</p>
+<pre>Uzayda mavi bir test yap
+elma=apple
+armut=pear
+muz=banana</pre>
+</details>
+<small>Bu deneme tarayıcında çalışır. Yazdıkların bir yapay zekâ servisine gönderilmez.</small>
+</main>
+<nav hidden><button id="edit">← İsteğimi değiştir</button><button id="again">Yeni tur ↻</button></nav><div id="game"></div>
+<script src="boot.js?v=c713e55"></script>
+<script>
+const $=q=>document.querySelector(q)
+const fruit={"baslik":"İngilizce meyveler","ciftler":[{"a":"elma","b":"apple"},{"a":"muz","b":"banana"},{"a":"armut","b":"pear"},{"a":"üzüm","b":"grape"},{"a":"çilek","b":"strawberry"}]}
+const topics={
+ meyve:[fruit.baslik,fruit.ciftler.map(({a,b})=>a+'='+b)],
+ carpma:['Çarpım tablosu','×'],toplama:['Toplama','+'],cikarma:['Çıkarma','−'],
+ hayvan:['İngilizce hayvanlar',['kedi=cat','kuş=bird','köpek=dog','tavşan=rabbit','at=horse','balık=fish','inek=cow','ördek=duck','arı=bee']],
+ zit:['Zıt anlamlılar',['uzun=kısa','hızlı=yavaş','gece=gündüz','sıcak=soğuk','güçlü=zayıf','açık=kapalı','yeni=eski','uzak=yakın']]
+}
+function read(text){
+ const lines=text.trim().split(/\n+/),custom=lines.filter(s=>s.includes('='))
+ const s=lines.filter(s=>!s.includes('=')).join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i')
+ const tema=/uzay|roket|gezegen|galaksi|yildiz/.test(s)?'uzay':'deniz'
+ const renk=s.match(/pembe|mor|yesil|turuncu|mavi/)?.[0]||(tema==='uzay'?'mor':'yesil')
+ const tur=/esle/.test(s)?'esle':/yaris|\bsureli|zamana karsi/.test(s)?'yaris':/test|quiz|soru|sik[kl]/.test(s)?'test':'esle'
+ const konu=/carp|kere/.test(s)?'carpma':/topla/.test(s)?'toplama':/cikar/.test(s)?'cikarma':/hayvan/.test(s)?'hayvan':/meyve/.test(s)?'meyve':/zit|karsit/.test(s)?'zit':''
+ if(!custom.length&&!konu)throw Error('Bu konu henüz yok. Aşağıdan bir örnek seç ya da kendi çiftlerini yaz.')
+ if(/futbol|parkur|orman|zombi|basket|minecraft|savas|macera|araba|korku|bulmaca|puzzle|ejderha|kirmizi|sari |siyah/.test(s))throw Error('Bu tarzı henüz çizemiyorum. Uzayda veya denizde test, yarış ya da eşleştirme deneyebilirsin.')
+ const count=s.match(/(\d+)\s*(?:soru|cift|esles)/)
+ const n=count?Number(count[1]):5
+ if(n<3||n>6)throw Error('3 ile 6 arasında soru seçebilirsin.')
+ if(!custom.length&&konu==='meyve'&&n>5)throw Error('Meyve kartlarında en fazla 5 soru var.')
+ return {tema,renk,tur,konu,n,custom}
+}
+function create({tema,renk,tur,konu,n,custom}){
+ const [baslik,src]=custom.length?['Benim kartlarım',custom]:topics[konu]
+ const ciftler=[],rnd=k=>Math.floor(Math.random()*k)
+ if(Array.isArray(src)){
+   const pool=src.slice()
+   while(pool.length&&(custom.length||ciftler.length<n)){
+     const parts=pool.splice(custom.length?0:rnd(pool.length),1)[0].split('=')
+     if(parts.length!==2)throw Error('Her satırda bir eşittir işareti kullan.')
+     ciftler.push({a:parts[0].trim(),b:parts[1].trim()})
+   }
+ }else{
+   const pool=[]
+   for(let i=2;i<=10;i++)for(let j=1;j<=i;j++){
+     const result=src==='×'?i*j:src==='+'?i+j:i-j
+     pool.push({a:i+' '+src+' '+j,b:String(result)})
+   }
+   while(ciftler.length<n&&pool.length){
+     const entry=pool.splice(rnd(pool.length),1)[0]
+     if(!ciftler.some(p=>p.b===entry.b))ciftler.push(entry)
+   }
+ }
+ return {baslik,tema,renk,tur,ciftler}
+}
+const promptBox=$('textarea')
+let host=$('#game')
+function show(){
+ try{
+   const config=create(read(promptBox.value))
+   MercanKoyu.validate(config)
+   const next=document.createElement('div')
+   host.replaceWith(next);host=next
+   MercanKoyu.mount(host,config)
+   $('main').hidden=true;$('nav').hidden=false;$('#err').textContent=''
+   document.title=config.baslik+' · Oyun Atölyesi'
+   window.scrollTo(0,0)
+ }catch(e){$('#err').textContent=e.message}
+}
+$('form').onsubmit=e=>{e.preventDefault();show()}
+for(let el of document.querySelectorAll('aside button'))el.onclick=()=>{promptBox.value=el.textContent;promptBox.focus();$('#err').textContent=''}
+$('#again').onclick=show
+$('#edit').onclick=()=>{
+ const next=document.createElement('div');host.replaceWith(next);host=next
+ $('nav').hidden=true;$('main').hidden=false;document.title='Oyun Atölyesi';promptBox.focus()
+}
+if(location.hash==='#oyna')show()
+if(location.hash==='#meyve'){promptBox.value=$('aside button:last-child').textContent;show()}
+</script></body></html>
