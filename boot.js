@@ -84,6 +84,49 @@ function reef(){
  <ellipse cx="43" cy="7" rx="6" ry="3" fill="#ff9984"/><path d="M58 6q6 6 13-1" fill="none" stroke="#064e52" stroke-linecap="round" stroke-width="2.6"/>
  </g></g><path d="M0 254Q112 236 250 250T500 244V270H0Z" fill="#fff8e8"/></svg>`
 }
+const space=()=>{
+ let stars=''
+ for(let i=0;i<65;i++)stars+='<circle cx="'+(i*103%500)+'" cy="'+(i*i*11%214)+'" r="'+(i%8===0?2:1)+'" opacity="'+(.3+i%6*.12)+'"/>'
+ return `<svg viewBox="0 0 500 270" class="ocean" aria-hidden="true" preserveAspectRatio="xMidYMax slice">
+ <defs>
+ <linearGradient id="sky" x2="0.15" y2="1"><stop stop-color="#18143e"/><stop offset=".57" stop-color="#5037bd"/><stop offset="1" stop-color="#c575f5"/></linearGradient>
+ <linearGradient id="planet" x2=".4" y2="1"><stop stop-color="#fff196"/><stop offset=".55" stop-color="#ff857a"/><stop offset="1" stop-color="#c23d9a"/></linearGradient>
+ <linearGradient id="hull" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".53" stop-color="#e6f7ff"/><stop offset="1" stop-color="#87a4df"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#b1faff"/><stop offset="1" stop-color="#4fddff" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect width="500" height="270" fill="url(#sky)"/>
+ <g fill="white">${stars}</g>
+ <g stroke="#d9d8ff" stroke-width="2" stroke-linecap="round"><path d="M251 38v14m-7-7h14M137 182v10m-5-5h10M310 103v9m-5-5h10"/></g>
+ <g transform="translate(381 94) rotate(-22)"><circle r="52" fill="url(#planet)"/><path d="M-50-12Q-15-1 50-12M-47 21Q0 35 48 21" stroke="#ffc793" opacity=".47" fill="none" stroke-width="9"/><path d="M-51-9C-157 10 139 27 53-9" fill="none" stroke="#ffd589" stroke-width="9"/></g>
+ <circle cx="60" cy="191" r="18" fill="#42d1de"/><path d="M47 181q7 25 29 14" fill="none" stroke="#45509e" stroke-width="6" opacity=".4"/>
+ <path d="M0 190Q56 226 110 209T240 198T391 207T500 187V270H0" fill="#472983"/>
+ <path d="M0 224Q65 210 157 231T345 224T500 215V270H0" fill="#291e61"/>
+ <g id="swim"><g class="bob"><g transform="rotate(-13)">
+ <ellipse cx="-39" rx="61" ry="34" fill="url(#halo)"/>
+ <path d="M-34-10Q-58-14-83 1Q-52 16-34 10" fill="#ff9167"/><path d="M-36-6L-69 1-36 6" fill="#ffe684"/>
+ <path d="M-40-14Q-34-46 9-17V17Q-32 45-40 14" fill="#ff5176" stroke="#331959" stroke-width="3"/>
+ <rect x="-46" y="-13" width="16" height="26" rx="4" fill="#7671bb"/>
+ <path d="M-35-17Q18-35 61 0Q18 35-35 17Z" fill="url(#hull)" stroke="#271757" stroke-width="3"/>
+ <path d="M35-15L58 0 35 15Q39 0 35-15" fill="#ff5574"/>
+ <circle cx="8" r="15" fill="#262558"/><circle cx="8" r="11" fill="#28c5ed"/><circle cx="5" cy="-4" r="4" fill="#fff"/>
+ <path d="M-13 0L-45 5-51 0-45-5" fill="#ff527b"/>
+ </g></g></g><path d="M0 254Q112 236 250 250T500 244V270H0Z" fill="#fff8e8"/></svg>`
+}
+const accents={mor:['#5a35b9','#ebe5ff','#c6b8f7','#251946'],mavi:['#105baf','#e1f1ff','#aacdf7','#092953'],pembe:['#ac295b','#ffe5ee','#f7abcd','#4c1730'],yesil:['#126754','#e3fbdd','#a3dfb7','#0b3c36'],turuncu:['#ac430c','#ffefd7','#f3c18c','#4c260f']}
+function theme(c){
+ const [a,b,d,e]=accents[c]||['#006d78','#e5faf2','#a6d7ce','#073e50']
+ return `main{background:radial-gradient(ellipse at top,${a},${e} 80%)}
+ h1,.task{color:${e}}.tile:not(.r):enabled:not(.miss):not([aria-pressed=true]){background:${b};border-color:${d};box-shadow:0 4px ${d};color:${e}}
+ .pearls,.play,.tile[aria-pressed=true]{background:${a};border-color:${e}}.play{box-shadow:0 4px ${e}}
+ .race.task{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:14px;color:${a};font-variant-numeric:tabular-nums}
+ progress{flex:1;min-width:0;accent-color:${a};height:12px}
+ .task{font-size:clamp(24px,7vw,36px);padding:10px;grid-column:1/-1;overflow-wrap:anywhere}
+ .grid.quiz{grid-template-columns:1fr 1fr}
+ .grid.quiz .tile{min-height:clamp(56px,9svh,85px)}
+ .grid.quiz .tile:disabled{background:#c3f6ce}
+ .launch{grid-column:1/-1;margin-top:10px}
+ @media(max-width:530px){main{background:#fff8e8}}`
+}
 function validate(data){
  const {baslik,ciftler}=data
  const valid=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n
@@ -100,9 +143,11 @@ function shuffle(arr){
 }
 function mount(host,data){
  validate(data)
+ const cosmic=data.tema==="uzay",race=data.tur==="yaris",quiz=race||data.tur==="test"
  const root=host.shadowRoot||host.attachShadow({mode:'open'})
- root.innerHTML='<style>'+styles+'</style><main><article><header><span>MERCAN KOYU</span><button id="audio"></button></header>'+reef()+'<section><div class="pearls"></div><h1></h1><p role="status"></p><div class="grid"></div></section></article></main>'
+ root.innerHTML='<style>'+styles+theme(data.renk||(cosmic?'mor':''))+'</style><main><article><header><span>MERCAN KOYU</span><button id="audio"></button></header>'+(cosmic?space():reef())+'<section><div class="pearls"></div><h1></h1><p role="status"></p><div class="grid"></div></section></article></main>'
  const $=s=>root.querySelector(s), grid=$('.grid'), status=$('p'),bar=$('.pearls'), swim=$('#swim')
+ $('header span').textContent=cosmic?'YILDIZ ROTASI':'MERCAN KOYU'
  const pairs=data.ciftler,n=pairs.length
  let active,matched,mistakes,busy,ctx,muted=false
  function audioLabel(){
@@ -125,12 +170,52 @@ function mount(host,data){
    bar.innerHTML='<i class="on"></i>'.repeat(matched)+'<i></i>'.repeat(n-matched)+'<span>'+matched+' / '+n+'</span>'
    swim.style.transform='translate('+(90+matched/n*300)+'px,'+(118+Math.sin(matched*2)*18)+'px)'
  }
+ let timer,deck,deadline
+ function turn(){
+   const q=deck[matched]
+   grid.className='grid quiz'
+   grid.innerHTML=(race?'<div class="race task"><progress max="45" value="45"></progress><span></span></div>':'')+'<div class="task question"></div>'
+   $('.question').textContent=pairs[q].a
+   status.textContent='Doğru karşılığı seç.'
+   const ids=shuffle([q,...shuffle(deck.filter(i=>i!==q)).slice(0,3)])
+   for(let id of ids){
+     let card=document.createElement('button')
+     card.className='tile'+(pairs[id].b.length>11?' long':'')
+     card.textContent=pairs[id].b
+     card.onclick=()=>{
+       if(busy||!host.isConnected)return
+       if(race&&performance.now()>=deadline){timeout();return}
+       if(id!==q){
+         mistakes++;tone(160);card.classList.add('miss');card.setAttribute('aria-disabled','true')
+         card.onclick=null;status.textContent='Tekrar dene. Başka bir kart seç.';return
+       }
+       busy=true;matched++;progress();card.disabled=true;tone(470+matched*77)
+       status.textContent='Doğru! '+pairs[q].a+' ↔ '+pairs[q].b
+       if(matched===n)clearInterval(timer)
+       setTimeout(()=>{if(grid.isConnected&&grid.contains(card)){busy=false;matched===n?finish():turn()}},550)
+     }
+     grid.append(card)
+   }
+   if(race)tick()
+ }
+ function tick(){
+   if(!grid.isConnected||!$('progress')){clearInterval(timer);return}
+   const t=(deadline-performance.now())/1000
+   if(t<=0)return timeout()
+   $('progress').value=t;$('.race span').textContent=Math.ceil(t)+' sn'
+ }
+ function timeout(){
+   clearInterval(timer);busy=true;finish()
+   $('h1').textContent='Süre doldu'
+   status.textContent='Bir tur daha deneyebilirsin.'
+   $('strong').textContent=matched+' / '+n+' doğru'
+ }
  function finish(){
-   $('h1').textContent='İncileri topladın!'
+   $('h1').textContent=cosmic?'Yıldızları topladın!':'İncileri topladın!'
    status.textContent=mistakes?'Tüm çiftleri buldun. Bu kez hatasız deneyelim mi?':'Harika! Tek seferde hepsini buldun.'
    grid.className='end';grid.innerHTML='<strong></strong><button class="play">Tekrar oyna ↻</button>'
-   $('strong').textContent=n+' eşleşme · '+mistakes+' hata'
-   $('.play').onclick=()=>{start();grid.firstChild.focus({preventScroll:true})}
+   $('strong').textContent=n+' doğru · '+mistakes+' hata'
+   $('.play').onclick=()=>{start();grid.querySelector('button').focus({preventScroll:true})}
    $('.play').focus({preventScroll:true});tone(1046)
  }
  function pick(el){
@@ -160,6 +245,14 @@ function mount(host,data){
    active=null;matched=mistakes=0;busy=false;progress()
    $('h1').textContent=data.baslik;status.textContent='İki taraftan birbirine uyan kartları seç.'
    grid.className='grid';grid.replaceChildren()
+   if(quiz){
+     deck=shuffle(pairs.map((_,i)=>i))
+     if(!race)return turn()
+     status.textContent='45 saniyede '+n+' soruyu çöz. Her doğru cevapla ilerle!'
+     grid.innerHTML='<button class="play launch">Yarışı başlat →</button>'
+     $('.launch').onclick=()=>{deadline=performance.now()+45000;turn();timer=setInterval(tick,150)}
+     return
+   }
    let left=shuffle(pairs.map((_,i)=>i)),right=shuffle(left)
    if(right.every((id,i)=>id===left[i]))right.push(right.shift())
    for(let i=0;i<n;i++)for(let side of ['a','b']){
